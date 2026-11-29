@@ -263,6 +263,19 @@ enum AgentSprites {
         return found
     }
 
+    /// The Pokemon numbers to try for an agent, best first: the entry of the first key the table has, then, for an
+    /// agent of this Mac (`local`), a pick from the table's numbers that stays the same for that name.
+    static func candidates(keys: [String], table: [String: Int], local: Bool) -> [Int] {
+        var found = keys.compactMap { table[$0.lowercased()] }
+        guard local, let name = keys.last?.lowercased() else { return found }
+        let pool = Set(table.values).sorted()
+        guard !pool.isEmpty else { return found }
+        // Not `hashValue`, which changes on every launch.
+        let start = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 1_000_003 } % pool.count
+        found += pool[start...] + pool[..<start]
+        return found
+    }
+
     /// The first frame of `<dex>.gif`, or nil when the file is not there.
     static func image(dex: Int) -> NSImage? {
         if let cached = cache.object(forKey: NSNumber(value: dex)) { return cached }
@@ -282,6 +295,8 @@ enum AgentSprites {
 struct AgentSpriteView: View {
     let agentName: String
     var alternateKey: String?
+    /// An agent of this Mac, which the PC's table may not name.
+    var isLocal = false
     let size: CGFloat
     @State private var image: NSImage?
 
@@ -299,12 +314,14 @@ struct AgentSpriteView: View {
         .task {
             while !Task.isCancelled {
                 let name = agentName.lowercased()
+                let isLocal = isLocal
                 let alternate = alternateKey?.lowercased()
                 let loaded = await Task.detached(priority: .utility) { () -> NSImage? in
                     let table = AgentSprites.load()
                     // The terminal id is unique per agent; the role name is shared by every Space's "commander".
-                    for key in [alternate, name].compactMap({ $0 }) {
-                        if let dex = table[key], let found = AgentSprites.image(dex: dex) { return found }
+                    let keys = [alternate, name].compactMap { $0 }
+                    for dex in AgentSprites.candidates(keys: keys, table: table, local: isLocal) {
+                        if let found = AgentSprites.image(dex: dex) { return found }
                     }
                     return nil
                 }.value

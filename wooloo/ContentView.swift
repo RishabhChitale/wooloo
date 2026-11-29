@@ -2225,7 +2225,7 @@ private struct DestinationContentView: View {
         let working = agent.agentStatus == "working"
         let end = pairEnd(agent)
         return HStack(spacing: 8) {
-            AgentSpriteView(agentName: agent.displayName, alternateKey: agent.paneID, size: 34)
+            AgentSpriteView(agentName: agent.displayName, alternateKey: agent.paneID, isLocal: herdr.machine == nil, size: 34)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(role.title)

@@ -400,3 +400,21 @@ final class ThemeStoreTests: XCTestCase {
         XCTAssertTrue(["gruvbox", "gruvbox-light"].contains(sibling.theme.id))
     }
 }
+
+final class AgentSpriteCandidateTests: XCTestCase {
+    private let table = ["commander": 105, "t6z": 376, "pawn-1": 25]
+
+    func testListedAgentsKeepTheirPickFirst() {
+        XCTAssertEqual(AgentSprites.candidates(keys: ["T6Z", "commander"], table: table, local: false), [376, 105])
+        XCTAssertEqual(AgentSprites.candidates(keys: ["w1:p1", "Commander"], table: table, local: true).first, 105)
+    }
+
+    func testUnlistedAgentsGetASteadyPickOnlyOnThisMac() {
+        let keys = ["w2:p1", "commander-quizup"]
+        XCTAssertEqual(AgentSprites.candidates(keys: keys, table: table, local: false), [])
+        let picks = AgentSprites.candidates(keys: keys, table: table, local: true)
+        XCTAssertEqual(picks.sorted(), [25, 105, 376])
+        XCTAssertEqual(AgentSprites.candidates(keys: ["w9:p4", "commander-quizup"], table: table, local: true), picks)
+        XCTAssertEqual(AgentSprites.candidates(keys: keys, table: [:], local: true), [])
+    }
+}
